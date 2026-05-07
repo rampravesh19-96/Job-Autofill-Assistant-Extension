@@ -8,14 +8,18 @@ export type FieldMatch = {
   shouldFill: boolean;
   needsReview: boolean;
   reason: string;
-  category?: 'employment' | 'compensation' | 'availability' | 'links' | 'preferences' | 'general';
+  category?: 'employment' | 'compensation' | 'availability' | 'links' | 'preferences' | 'long-answer' | 'general';
   employmentIndex?: number;
   sensitive?: boolean;
+  atsRuleName?: string;
 };
 
 export type DetectedField = {
   id: string;
   path: string;
+  framePath: string;
+  rootType: 'document' | 'shadowRoot' | 'iframe' | 'modal';
+  containerHint: string;
   tagName: string;
   inputType: string;
   rawInputType: string;
@@ -26,6 +30,8 @@ export type DetectedField = {
   ariaLabel: string;
   dataFieldId: string;
   dataFieldType: string;
+  dataName: string;
+  dataFillWith: string;
   wrapperLabelText: string;
   nearbyText: string;
   currentValue: string;

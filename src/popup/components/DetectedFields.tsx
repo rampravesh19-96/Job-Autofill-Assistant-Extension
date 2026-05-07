@@ -23,6 +23,9 @@ function DetectedFields({ fields, stats }: DetectedFieldsProps) {
     await navigator.clipboard.writeText(value);
   };
 
+  const getPreview = (value: string) =>
+    value.length > 120 ? `${value.slice(0, 117)}...` : value;
+
   return (
     <section className="rounded-2xl bg-white p-4 shadow-panel">
       <div className="flex items-center justify-between">
@@ -69,12 +72,16 @@ function DetectedFields({ fields, stats }: DetectedFieldsProps) {
 
               <div className="mt-3 grid gap-2 text-xs text-slate-600">
                 <p>
+                  <span className="font-semibold text-slate-700">Category:</span>{' '}
+                  {field.match.category === 'long-answer' ? 'Long answer' : field.match.category ?? 'general'}
+                </p>
+                <p>
                   <span className="font-semibold text-slate-700">Matched key:</span>{' '}
                   {field.match.profileKey ?? 'None'}
                 </p>
                 <p>
                   <span className="font-semibold text-slate-700">Value preview:</span>{' '}
-                  {field.match.valuePreview || 'No value configured'}
+                  {field.match.valuePreview ? getPreview(field.match.valuePreview) : 'No value configured'}
                 </p>
                 <p>
                   <span className="font-semibold text-slate-700">Reason:</span> {field.match.reason}

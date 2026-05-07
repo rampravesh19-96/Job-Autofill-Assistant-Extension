@@ -35,15 +35,15 @@ const employmentHistory: EmploymentEntry[] = [
 ];
 
 const commonProfileData = {
-  fullName: 'RamPravesh Singh',
-  firstName: 'RamPravesh',
+  fullName: 'Ram Pravesh Singh',
+  firstName: 'Ram Pravesh',
   lastName: 'Singh',
   preferredName: '',
   email: 'praveshram1204@gmail.com',
   phone: '7320863504',
   panNumber: '',
-  dateOfBirth: '',
-  gender: '',
+  dateOfBirth: '12/04/1996',
+  gender: 'Male',
   alternatePhone: '',
   alternateEmail: '',
   maritalStatus: '',
@@ -73,9 +73,10 @@ const commonProfileData = {
   earliestStartDate: '15 days',
   expectedCtc: 'Negotiable',
   currentCtc: 'Prefer not to disclose',
-  workAuthorization: 'Authorized to work in India',
+  workAuthorization: 'Yes',
   willingToRelocate: 'Yes',
   remotePreference: 'Open to remote, hybrid, or onsite based on the role',
+  allowConsentAutofill: false,
   employmentHistory,
   compensation: {
     currentCtc: 'Prefer not to disclose',
@@ -102,11 +103,13 @@ const commonProfileData = {
     preferredLocations: 'Noida, Delhi NCR, Bengaluru, Pune, Hyderabad, Remote',
   },
   autofillValues: {
-    fullName: 'RamPravesh Singh',
-    firstName: 'RamPravesh',
-    middleName: '',
+    fullName: 'Ram Pravesh Singh',
+    firstName: 'Ram Pravesh',
+    firstNameForTwoPartForms: 'Ram Pravesh',
+    firstNameForThreePartForms: 'Ram',
+    middleName: 'Pravesh',
     lastName: 'Singh',
-    preferredName: 'RamPravesh',
+    preferredName: 'Ram Pravesh',
     email: 'praveshram1204@gmail.com',
     alternateEmail: '',
     phoneInternational: '+91-7320863504',
@@ -155,11 +158,11 @@ const commonProfileData = {
     currentDesignation: 'Frontend Engineer',
     currentDepartment: 'Engineering',
     industry: 'Information Technology',
-    currentCtcText: '10 LPA',
+    currentCtcText: '1000000',
     currentCtcLpa: '10',
     currentCtcAnnualInr: '1000000',
     currentCtcMonthlyInr: '83333',
-    expectedCtcText: '13 LPA',
+    expectedCtcText: '1300000',
     expectedCtcLpa: '13',
     expectedCtcAnnualInr: '1300000',
     expectedCtcMonthlyInr: '108333',
@@ -168,6 +171,7 @@ const commonProfileData = {
     noticePeriodText: '15 days',
     noticePeriodDays: '15',
     earliestStartDate: '15 days',
+    earliestStartText: '15 days',
     immediateJoiner: 'No',
     servingNoticePeriod: 'No',
     lastWorkingDay: 'Not applicable',
@@ -186,11 +190,17 @@ const commonProfileData = {
     workAuthorization: 'Authorized to work in India',
     visaSponsorshipRequired: 'No',
     authorizedToWorkIndia: 'Yes',
-    gender: '',
-    dateOfBirth: '',
+    gender: 'Male',
+    dateOfBirth: '12/04/1996',
+    dateOfBirthIso: '1996-04-12',
+    dateOfBirthDdMmYyyy: '12/04/1996',
+    dateOfBirthMmDdYyyy: '04/12/1996',
     maritalStatus: '',
     nationality: 'Indian',
     panNumber: '',
+    currentOfferInHand: 'No',
+    legallyAuthorizedToWork: 'Yes',
+    previouslyEmployedByCompany: 'No',
     school: 'RGPV, Bhopal',
     degree: 'B.Tech - Computer Science & Engineering',
     major: 'Computer Science & Engineering',
@@ -213,6 +223,46 @@ const commonProfileData = {
     secondarySkills:
       'Zustand, TanStack Query, React Hook Form, Zod, REST APIs, Git, GitHub, Vercel, Netlify',
     coverLetter: defaultSavedAnswers['Cover letter'],
+    strongFitAnswer:
+      'I am a strong fit for this role because I bring 4+ years of frontend engineering experience building production-ready web and mobile applications with React.js, Next.js, React Native, TypeScript, and Tailwind CSS. I have worked on reusable component architecture, API integrations, authentication, booking and checkout flows, and performance-focused UI delivery. This role aligns well with my experience in building scalable, user-focused frontend products.',
+    whyInterestedAnswer:
+      'I am interested in this opportunity because it matches my frontend engineering background and gives me the chance to contribute to real product experiences using React, TypeScript, API integration, and modern UI engineering. I enjoy building reliable, maintainable interfaces and working on features that directly improve user experience.',
+    whyJoinCompanyAnswer:
+      'I would like to join your team because the role aligns with my experience in frontend product development and gives me an opportunity to contribute to meaningful, production-ready applications. I am looking for a team where I can take ownership, write clean and scalable code, and keep growing as a frontend engineer.',
+    whyHireMeAnswer:
+      'You should consider me because I bring hands-on experience across React.js, Next.js, React Native, TypeScript, reusable component architecture, form handling, API integration, and performance optimization. I have delivered user-facing flows across ecommerce, travel booking, service booking, authentication, checkout, and dashboard experiences.',
+    messageToHiringManager:
+      'Hello, I am excited to apply for this role. I have 4+ years of frontend engineering experience with React.js, Next.js, React Native, TypeScript, Tailwind CSS, API integration, and production-ready UI development. I would welcome the opportunity to contribute my frontend ownership, product focus, and execution quality to your team.',
+    messageToRecruiter:
+      'Hello, thank you for reviewing my application. I am a Frontend Engineer with 4+ years of experience in React.js, Next.js, React Native, TypeScript, and scalable UI development. This opportunity looks aligned with my background, and I would be happy to discuss how my experience can contribute to the team.',
+    anythingElseAnswer:
+      'Thank you for reviewing my application. I am available to discuss the role further and would be happy to share more details about my frontend experience, projects, and contributions.',
+    additionalInformationAnswer:
+      'I have hands-on experience building production-ready frontend flows across ecommerce, travel booking, service booking, authentication, checkout, payments, dashboards, and API-driven applications. I am comfortable working with React.js, Next.js, React Native, TypeScript, Tailwind CSS, TanStack Query, Zustand, React Hook Form, and Zod.',
+    coverLetterShort:
+      'Dear Hiring Team, I am excited to apply for this opportunity. I bring 4+ years of frontend engineering experience with React.js, Next.js, React Native, TypeScript, Tailwind CSS, API integration, and production-ready UI development. I would welcome the chance to contribute to your team. Best regards, RamPravesh Singh',
+    coverLetterLong:
+      'Dear Hiring Team,\n\nI am excited to apply for this opportunity. I bring 4+ years of frontend engineering experience building production-ready web and mobile applications using React.js, Next.js, React Native, TypeScript, and Tailwind CSS.\n\nAcross my experience, I have worked on reusable component architecture, API integrations, authentication flows, checkout and booking journeys, dashboards, form validation, and performance-focused UI delivery. I enjoy building clean, scalable, user-focused interfaces and collaborating with teams to deliver reliable product experiences.\n\nI would welcome the opportunity to contribute the same ownership, product focus, and execution quality to your team.\n\nBest regards,\nRamPravesh Singh',
+    motivationAnswer:
+      'I am motivated by building useful, reliable frontend products that solve real user problems. I enjoy taking ownership of frontend features, improving user experience, and writing maintainable code that can scale with product needs.',
+    careerGoalsAnswer:
+      'My goal is to continue growing as a strong frontend engineer by working on scalable products, improving architecture and performance, and contributing to user-focused engineering teams.',
+    availabilityNote:
+      "I can join within 15 days and am available for interviews based on the team's schedule.",
+    salaryNote:
+      'My expected CTC is 13 LPA and I am open to discussing compensation based on the role, responsibilities, and overall opportunity.',
+    relocationNote:
+      'I am open to remote, hybrid, or onsite opportunities depending on the role and location.',
+    workStyleAnswer:
+      'I prefer a clear, ownership-driven work style. I communicate proactively, break work into manageable steps, focus on clean implementation, and make sure features are reliable before delivery.',
+    remoteWorkAnswer:
+      'Yes, I am comfortable working remotely or in hybrid environments. I have experience collaborating through clear communication, ownership, and async updates when needed.',
+    strengthsAnswer:
+      'My strongest skills are React.js, Next.js, React Native, TypeScript, reusable component architecture, API integration, form handling, responsive UI development, and performance-focused frontend delivery.',
+    challengeAnswer:
+      'One challenge I often handle is building reliable frontend flows around complex business logic such as checkout, booking, authentication, payment, and confirmation-sensitive journeys. I approach this by breaking flows into clear states, validating inputs properly, handling API errors, and improving user feedback.',
+    achievementAnswer:
+      'One achievement I am proud of is building portfolio-grade frontend products including a Chrome extension, ecommerce platform, admin dashboard, and React Native service-booking app with production-style architecture, validated forms, API integration patterns, and polished user experiences.',
   },
 };
 

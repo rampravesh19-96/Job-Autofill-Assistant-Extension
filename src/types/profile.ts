@@ -41,6 +41,8 @@ export type WorkPreferences = {
 export type AutofillValues = {
   fullName: string;
   firstName: string;
+  firstNameForTwoPartForms: string;
+  firstNameForThreePartForms: string;
   middleName: string;
   lastName: string;
   preferredName: string;
@@ -105,6 +107,7 @@ export type AutofillValues = {
   noticePeriodText: string;
   noticePeriodDays: string;
   earliestStartDate: string;
+  earliestStartText: string;
   immediateJoiner: string;
   servingNoticePeriod: string;
   lastWorkingDay: string;
@@ -125,9 +128,15 @@ export type AutofillValues = {
   authorizedToWorkIndia: string;
   gender: string;
   dateOfBirth: string;
+  dateOfBirthIso: string;
+  dateOfBirthDdMmYyyy: string;
+  dateOfBirthMmDdYyyy: string;
   maritalStatus: string;
   nationality: string;
   panNumber: string;
+  currentOfferInHand: string;
+  legallyAuthorizedToWork: string;
+  previouslyEmployedByCompany: string;
   school: string;
   degree: string;
   major: string;
@@ -146,6 +155,26 @@ export type AutofillValues = {
   primarySkills: string;
   secondarySkills: string;
   coverLetter: string;
+  strongFitAnswer: string;
+  whyInterestedAnswer: string;
+  whyJoinCompanyAnswer: string;
+  whyHireMeAnswer: string;
+  messageToHiringManager: string;
+  messageToRecruiter: string;
+  anythingElseAnswer: string;
+  additionalInformationAnswer: string;
+  coverLetterShort: string;
+  coverLetterLong: string;
+  motivationAnswer: string;
+  careerGoalsAnswer: string;
+  availabilityNote: string;
+  salaryNote: string;
+  relocationNote: string;
+  workStyleAnswer: string;
+  remoteWorkAnswer: string;
+  strengthsAnswer: string;
+  challengeAnswer: string;
+  achievementAnswer: string;
 };
 
 export type Profile = {
@@ -190,6 +219,7 @@ export type Profile = {
   workAuthorization: string;
   willingToRelocate: string;
   remotePreference: string;
+  allowConsentAutofill: boolean;
   title: string;
   headline: string;
   summary: string;

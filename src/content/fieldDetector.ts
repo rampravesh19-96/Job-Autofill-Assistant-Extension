@@ -14,8 +14,83 @@ export type DetectedFieldWithElement = {
   field: DetectedField;
   element: SupportedFieldElement;
 };
+export type DetectionRootSummary = {
+  rootType: 'document' | 'shadowRoot' | 'iframe' | 'modal';
+  containerHint: string;
+  framePath: string;
+  fieldsFound: number;
+  visible: boolean;
+  skippedReason: string;
+};
 
 const ignoredInputTypes = new Set(['hidden', 'password', 'submit', 'button', 'reset']);
+const modalSelectors = [
+  '[role="dialog"]',
+  '[aria-modal="true"]',
+  '.modal',
+  '.modal-content',
+  '.popup',
+  '.drawer',
+  '.side-panel',
+  '.overlay',
+  '.application--container',
+  '.application--form',
+  '.job-application',
+  '.apply-form',
+  '.greenhouse-application',
+  '.ashby-application-form',
+  '.lever-application-form',
+  '.workday-popup',
+  '.workday-dialog',
+  '.MuiDialog-root',
+  '.MuiModal-root',
+  '.ReactModal__Content',
+  '.ant-modal',
+  '.chakra-modal__content',
+  '.dialog',
+  '.sheet',
+  '.fixed',
+  '[data-state="open"]',
+].join(', ');
+const fieldSelectors = [
+  'input',
+  'textarea',
+  'select',
+  '[contenteditable="true"]',
+  '[role="textbox"]',
+  '[role="combobox"]',
+  '[role="spinbutton"]',
+].join(', ');
+
+type DetectionRoot = {
+  root: Document | ShadowRoot | Element;
+  rootType: 'document' | 'shadowRoot' | 'iframe' | 'modal';
+  containerHint: string;
+  framePath: string;
+  visible: boolean;
+  skippedReason?: string;
+};
+
+const lastDetectionRootSummaries: DetectionRootSummary[] = [];
+
+function getContainerHint(container: Element | Document | ShadowRoot): string {
+  if (container instanceof Document) {
+    return 'document';
+  }
+  if (container instanceof ShadowRoot) {
+    return container.host instanceof HTMLElement
+      ? `${container.host.tagName.toLowerCase()}#${container.host.id || 'shadow-host'}`
+      : 'shadow-root';
+  }
+  const element = container as HTMLElement;
+  return [
+    element.getAttribute('role'),
+    element.id ? `#${element.id}` : '',
+    element.className ? `.${String(element.className).trim().split(/\s+/).slice(0, 2).join('.')}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ') || element.tagName.toLowerCase();
+}
 
 function getCurrentValue(element: SupportedFieldElement): string {
   if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {
@@ -26,6 +101,7 @@ function getCurrentValue(element: SupportedFieldElement): string {
 }
 
 function getOptions(element: SupportedFieldElement): string[] {
+  const doc = element.ownerDocument;
   if (element instanceof HTMLSelectElement) {
     return Array.from(element.options)
       .map((option) => option.text.trim())
@@ -34,10 +110,10 @@ function getOptions(element: SupportedFieldElement): string[] {
 
   if (element instanceof HTMLInputElement && element.type === 'radio' && element.name) {
     return Array.from(
-      document.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${CSS.escape(element.name)}"]`),
+      doc.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${CSS.escape(element.name)}"]`),
     )
       .map((radio) => {
-        const label = document.querySelector(`label[for="${CSS.escape(radio.id)}"]`)?.textContent?.trim();
+        const label = doc.querySelector(`label[for="${CSS.escape(radio.id)}"]`)?.textContent?.trim();
         return label || radio.value;
       })
       .filter(Boolean);
@@ -47,6 +123,7 @@ function getOptions(element: SupportedFieldElement): string[] {
 }
 
 function getOptionValues(element: SupportedFieldElement): string[] {
+  const doc = element.ownerDocument;
   if (element instanceof HTMLSelectElement) {
     return Array.from(element.options)
       .map((option) => option.value.trim() || option.text.trim())
@@ -55,7 +132,7 @@ function getOptionValues(element: SupportedFieldElement): string[] {
 
   if (element instanceof HTMLInputElement && element.type === 'radio' && element.name) {
     return Array.from(
-      document.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${CSS.escape(element.name)}"]`),
+      doc.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${CSS.escape(element.name)}"]`),
     )
       .map((radio) => radio.value.trim())
       .filter(Boolean);
@@ -120,7 +197,11 @@ function shouldIncludeElement(element: SupportedFieldElement): boolean {
   return isElementVisible(element);
 }
 
-function toDetectedField(element: SupportedFieldElement, index: number): DetectedField {
+function toDetectedField(
+  element: SupportedFieldElement,
+  index: number,
+  rootMeta: Pick<DetectionRoot, 'rootType' | 'containerHint' | 'framePath'>,
+): DetectedField {
   const htmlElement = element as HTMLElement;
   const wrapperContext = getWrapperFieldContext(element);
   let labelText = getAssociatedLabelText(element) || wrapperContext.wrapperLabelText;
@@ -141,6 +222,9 @@ function toDetectedField(element: SupportedFieldElement, index: number): Detecte
   return {
     id: `field-${index}`,
     path: buildElementPath(element),
+    framePath: rootMeta.framePath,
+    rootType: rootMeta.rootType,
+    containerHint: rootMeta.containerHint,
     tagName: element.tagName,
     inputType: getInputType(element),
     rawInputType: element instanceof HTMLInputElement ? element.type : getInputType(element),
@@ -151,6 +235,8 @@ function toDetectedField(element: SupportedFieldElement, index: number): Detecte
     ariaLabel: htmlElement.getAttribute('aria-label') ?? '',
     dataFieldId: wrapperContext.dataFieldId,
     dataFieldType: wrapperContext.dataFieldType,
+    dataName: wrapperContext.dataName,
+    dataFillWith: wrapperContext.dataFillWith,
     wrapperLabelText: wrapperContext.wrapperLabelText,
     nearbyText: `${getNearbyText(element)} ${wrapperContext.wrapperText}`.trim(),
     currentValue: getCurrentValue(element),
@@ -161,16 +247,158 @@ function toDetectedField(element: SupportedFieldElement, index: number): Detecte
   };
 }
 
-export function detectFormFieldsWithElements(): DetectedFieldWithElement[] {
-  const selector = 'input, textarea, select, [contenteditable="true"], [role="textbox"][contenteditable]';
-  const elements = Array.from(document.querySelectorAll<SupportedFieldElement>(selector));
+export function collectFillableElements(root: Document | ShadowRoot | Element): Element[] {
+  const collected: Element[] = [];
+  const seen = new Set<Element>();
 
-  return elements
-    .filter(shouldIncludeElement)
-    .map((element, index) => ({
-      field: toDetectedField(element, index),
-      element,
-    }));
+  const visit = (nodeRoot: Document | ShadowRoot | Element) => {
+    const elements = Array.from(nodeRoot.querySelectorAll<Element>(fieldSelectors));
+    elements.forEach((element) => {
+      if (!seen.has(element)) {
+        seen.add(element);
+        collected.push(element);
+      }
+    });
+
+    const treeElements = Array.from(nodeRoot.querySelectorAll<HTMLElement>('*'));
+    treeElements.forEach((element) => {
+      if (element.shadowRoot) {
+        visit(element.shadowRoot);
+      }
+    });
+  };
+
+  visit(root);
+  return collected;
+}
+
+function getVisibleModalRoots(doc: Document): DetectionRoot[] {
+  const containers = Array.from(doc.querySelectorAll<HTMLElement>(modalSelectors)).filter((container) =>
+    isElementVisible(container),
+  );
+
+  return containers.map((container) => ({
+    root: container,
+    rootType: 'modal',
+    containerHint: getContainerHint(container),
+    framePath: 'top',
+    visible: true,
+  }));
+}
+
+function getIframeRoots(doc: Document, framePathPrefix: string): DetectionRoot[] {
+  const roots: DetectionRoot[] = [];
+  Array.from(doc.querySelectorAll<HTMLIFrameElement>('iframe')).forEach((iframe, index) => {
+    try {
+      const frameDoc = iframe.contentDocument;
+      if (!frameDoc) {
+        roots.push({
+          root: iframe,
+          rootType: 'iframe',
+          containerHint: getContainerHint(iframe),
+          framePath: `${framePathPrefix}>iframe[${index}]`,
+          visible: false,
+          skippedReason: 'Skipped inaccessible iframe',
+        });
+        return;
+      }
+      roots.push({
+        root: frameDoc,
+        rootType: 'iframe',
+        containerHint: getContainerHint(iframe),
+        framePath: `${framePathPrefix}>iframe[${index}]`,
+        visible: isElementVisible(iframe),
+      });
+    } catch {
+      roots.push({
+        root: iframe,
+        rootType: 'iframe',
+        containerHint: getContainerHint(iframe),
+        framePath: `${framePathPrefix}>iframe[${index}]`,
+        visible: false,
+        skippedReason: 'Skipped cross-origin iframe',
+      });
+    }
+  });
+  return roots;
+}
+
+function buildDetectionRoots(doc: Document): DetectionRoot[] {
+  const modalRoots = getVisibleModalRoots(doc);
+  const baseRoots: DetectionRoot[] = [
+    ...modalRoots,
+    {
+      root: doc,
+      rootType: 'document',
+      containerHint: 'document',
+      framePath: 'top',
+      visible: true,
+    },
+    ...getIframeRoots(doc, 'top'),
+  ];
+
+  return baseRoots;
+}
+
+export function getLastDetectionRootSummaries(): DetectionRootSummary[] {
+  return [...lastDetectionRootSummaries];
+}
+
+export function detectFormFieldsWithElements(): DetectedFieldWithElement[] {
+  const roots = buildDetectionRoots(document);
+  const detectedFields: DetectedFieldWithElement[] = [];
+  const seenElements = new Set<Element>();
+
+  lastDetectionRootSummaries.length = 0;
+
+  const scanRoots = (rootList: DetectionRoot[]) => {
+    rootList.forEach((rootMeta) => {
+      if (rootMeta.skippedReason) {
+        lastDetectionRootSummaries.push({
+          rootType: rootMeta.rootType,
+          containerHint: rootMeta.containerHint,
+          framePath: rootMeta.framePath,
+          fieldsFound: 0,
+          visible: rootMeta.visible,
+          skippedReason: rootMeta.skippedReason,
+        });
+        return;
+      }
+
+      const elements = collectFillableElements(rootMeta.root)
+        .filter((element): element is SupportedFieldElement => element instanceof HTMLElement)
+        .filter((element) => !seenElements.has(element))
+        .filter(shouldIncludeElement);
+
+      elements.forEach((element) => {
+        seenElements.add(element);
+        detectedFields.push({
+          field: toDetectedField(element, detectedFields.length, rootMeta),
+          element,
+        });
+      });
+
+      lastDetectionRootSummaries.push({
+        rootType: rootMeta.rootType,
+        containerHint: rootMeta.containerHint,
+        framePath: rootMeta.framePath,
+        fieldsFound: elements.length,
+        visible: rootMeta.visible,
+        skippedReason: '',
+      });
+    });
+  };
+
+  const modalRoots = roots.filter((root) => root.rootType === 'modal');
+  scanRoots(modalRoots);
+
+  if (detectedFields.length === 0) {
+    scanRoots(roots.filter((root) => root.rootType !== 'modal'));
+  } else {
+    scanRoots(roots.filter((root) => root.rootType !== 'modal' && root.rootType === 'iframe'));
+  }
+
+  return detectedFields;
 }
 
 export function detectFormFields(): DetectedField[] {

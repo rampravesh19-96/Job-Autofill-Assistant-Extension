@@ -17,6 +17,8 @@ type DebugCase = {
   name?: string;
   dataFieldId?: string;
   dataFieldType?: string;
+  dataName?: string;
+  dataFillWith?: string;
   isMultiple?: boolean;
 };
 
@@ -24,6 +26,9 @@ function createMockField(testCase: DebugCase): DetectedField {
   return {
     id: testCase.label,
     path: testCase.label,
+    framePath: 'top',
+    rootType: 'document',
+    containerHint: 'debug',
     tagName: testCase.tagName ?? (testCase.options ? 'SELECT' : 'INPUT'),
     inputType: testCase.inputType ?? (testCase.options ? 'select' : 'text'),
     rawInputType: testCase.inputType ?? (testCase.options ? 'select' : 'text'),
@@ -34,6 +39,8 @@ function createMockField(testCase: DebugCase): DetectedField {
     ariaLabel: '',
     dataFieldId: testCase.dataFieldId ?? '',
     dataFieldType: testCase.dataFieldType ?? '',
+    dataName: testCase.dataName ?? '',
+    dataFillWith: testCase.dataFillWith ?? '',
     wrapperLabelText: testCase.label,
     nearbyText: testCase.label,
     currentValue: '',
@@ -112,6 +119,34 @@ function getDebugCases(profile: Profile): DebugCase[] {
     { label: 'Serving Notice Period', inputType: 'radio', options: ['Yes', 'No'], optionValues: ['Yes', 'No'], expectedKey: 'autofillValues.servingNoticePeriod', expectedValue: 'No' },
     { label: 'Salary Negotiable', inputType: 'select', tagName: 'SELECT', options: ['Yes', 'No'], optionValues: ['Yes', 'No'], expectedKey: 'autofillValues.salaryNegotiable', expectedValue: 'Yes' },
     { label: 'Gender', inputType: 'select', tagName: 'SELECT', options: ['Male', 'Female', 'Other', 'Prefer not to say'], optionValues: ['Male', 'Female', 'Other', 'Prefer not to say'], expectedKey: 'autofillValues.gender', expectedValue: '' },
+    { label: 'Why are you a strong fit for this role?', placeholder: "Tell us briefly why you'd be a great match for the position. (2–4 sentences)", inputType: 'textarea', tagName: 'TEXTAREA', elementId: 'o8lx10mw0ktk', expectedKey: 'autofillValues.strongFitAnswer', expectedValue: p.strongFitAnswer },
+    { label: "Tell us briefly why you'd be a great match for the position", inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.strongFitAnswer', expectedValue: p.strongFitAnswer },
+    { label: 'Anything else?', placeholder: "Optional information that you'd like to share, or any question you might have about the job", inputType: 'textarea', tagName: 'TEXTAREA', elementId: 'recruitment5', name: 'Anything else?', expectedKey: 'autofillValues.anythingElseAnswer', expectedValue: p.anythingElseAnswer },
+    { label: 'Anything else you would like to share?', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.anythingElseAnswer', expectedValue: p.anythingElseAnswer },
+    { label: 'Message to hiring manager', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.messageToHiringManager', expectedValue: p.messageToHiringManager },
+    { label: 'Message to recruiter', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.messageToRecruiter', expectedValue: p.messageToRecruiter },
+    { label: 'Why are you interested in this role?', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.whyInterestedAnswer', expectedValue: p.whyInterestedAnswer },
+    { label: 'Why do you want to join us?', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.whyJoinCompanyAnswer', expectedValue: p.whyJoinCompanyAnswer },
+    { label: 'Why should we hire you?', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.whyHireMeAnswer', expectedValue: p.whyHireMeAnswer },
+    { label: 'What can you bring to the team?', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.whyHireMeAnswer', expectedValue: p.whyHireMeAnswer },
+    { label: 'Additional information', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.additionalInformationAnswer', expectedValue: p.additionalInformationAnswer },
+    { label: 'Additional comments', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.additionalInformationAnswer', expectedValue: p.additionalInformationAnswer },
+    { label: 'Cover letter', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.coverLetterShort', expectedValue: p.coverLetterShort },
+    { label: 'Statement of interest', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.coverLetterShort', expectedValue: p.coverLetterShort },
+    { label: 'Supporting statement', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.coverLetterShort', expectedValue: p.coverLetterShort },
+    { label: 'Career goals', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.careerGoalsAnswer', expectedValue: p.careerGoalsAnswer },
+    { label: 'Strengths', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.strengthsAnswer', expectedValue: p.strengthsAnswer },
+    { label: 'Describe a challenge you solved', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.challengeAnswer', expectedValue: p.challengeAnswer },
+    { label: 'Biggest achievement', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.achievementAnswer', expectedValue: p.achievementAnswer },
+    { label: 'Remote work', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.remoteWorkAnswer', expectedValue: p.remoteWorkAnswer },
+    { label: 'Relocation note', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.relocationNote', expectedValue: p.relocationNote },
+    { label: 'Salary expectation note', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.salaryNote', expectedValue: p.salaryNote },
+    { label: 'Availability to interview', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.availabilityNote', expectedValue: p.availabilityNote },
+    { label: 'What motivates you', inputType: 'textarea', tagName: 'TEXTAREA', expectedKey: 'autofillValues.motivationAnswer', expectedValue: p.motivationAnswer },
+    { label: 'Your Name', name: 'partner_name', dataFillWith: 'name', expectedKey: 'autofillValues.fullName', expectedValue: profile.fullName },
+    { label: 'Your Email', name: 'email_from', dataFillWith: 'email', expectedKey: 'autofillValues.email', expectedValue: p.email },
+    { label: 'Your Phone Number', name: 'partner_phone', dataFillWith: 'phone', expectedKey: 'autofillValues.phoneNational', expectedValue: p.phoneNational },
+    { label: 'LinkedIn Profile', dataFillWith: 'linkedin_profile', expectedKey: 'autofillValues.linkedin', expectedValue: p.linkedin },
   ];
 }
 

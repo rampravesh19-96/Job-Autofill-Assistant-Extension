@@ -30,6 +30,25 @@ function preferStoredString(storedValue: string | undefined, fallbackValue: stri
   return fallbackValue ?? '';
 }
 
+function sanitizePhoneNational(value: string | undefined, fallbackValue: string): string {
+  const cleaned = (value ?? '').replace(/[^\d]/g, '');
+  if (!cleaned) {
+    return fallbackValue;
+  }
+  return cleaned.endsWith('7320863504') ? '7320863504' : value ?? fallbackValue;
+}
+
+function sanitizeCtcValue(value: string | undefined, fallbackValue: string, replacements: string[]): string {
+  const normalized = value?.trim().toLowerCase() ?? '';
+  if (!normalized) {
+    return fallbackValue;
+  }
+  if (replacements.includes(normalized)) {
+    return fallbackValue;
+  }
+  return /\d/.test(normalized) ? normalized.replace(/[^\d]/g, '') || fallbackValue : fallbackValue;
+}
+
 function mergeEmploymentEntry(
   entry: Partial<EmploymentEntry> | undefined,
   fallback: EmploymentEntry,
@@ -84,6 +103,42 @@ function mergeProfile(profile: Partial<Profile> | undefined, fallback: Profile):
   mergedAutofillValues.pinCode = preferStoredString(
     profile?.autofillValues?.pinCode,
     fallback.autofillValues.pinCode,
+  );
+  mergedAutofillValues.phoneNational = sanitizePhoneNational(
+    profile?.autofillValues?.phoneNational,
+    fallback.autofillValues.phoneNational,
+  );
+  mergedAutofillValues.phoneWithoutCountryCode = sanitizePhoneNational(
+    profile?.autofillValues?.phoneWithoutCountryCode,
+    fallback.autofillValues.phoneWithoutCountryCode,
+  );
+  mergedAutofillValues.currentCtcLpa = sanitizeCtcValue(
+    profile?.autofillValues?.currentCtcLpa,
+    fallback.autofillValues.currentCtcLpa,
+    ['10 lpa'],
+  );
+  mergedAutofillValues.expectedCtcLpa = sanitizeCtcValue(
+    profile?.autofillValues?.expectedCtcLpa,
+    fallback.autofillValues.expectedCtcLpa,
+    ['13 lpa'],
+  );
+  mergedAutofillValues.currentCtcText = sanitizeCtcValue(
+    profile?.autofillValues?.currentCtcText,
+    fallback.autofillValues.currentCtcText,
+    ['10 lpa', 'prefer not to disclose'],
+  );
+  mergedAutofillValues.expectedCtcText = sanitizeCtcValue(
+    profile?.autofillValues?.expectedCtcText,
+    fallback.autofillValues.expectedCtcText,
+    ['13 lpa', 'negotiable'],
+  );
+  mergedAutofillValues.strongFitAnswer = preferStoredString(
+    profile?.autofillValues?.strongFitAnswer,
+    fallback.autofillValues.strongFitAnswer,
+  );
+  mergedAutofillValues.anythingElseAnswer = preferStoredString(
+    profile?.autofillValues?.anythingElseAnswer,
+    fallback.autofillValues.anythingElseAnswer,
   );
 
   return {

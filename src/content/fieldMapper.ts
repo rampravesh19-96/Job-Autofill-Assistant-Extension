@@ -1,4 +1,5 @@
 import { autofillAliases, type AutofillAlias } from './autofillAliases';
+import { longAnswerAliases } from './longAnswerAliases';
 import type { ConfidenceLevel, DetectedField, DetectedFieldMatch, FieldMatch } from '../types/detectedField';
 import type { Profile } from '../types/profile';
 import { normalizeText } from '../utils/text';
@@ -479,6 +480,63 @@ function getPasswordMatch(field: DetectedField, searchText: string, profile: Pro
 function matchExactFieldRule(field: DetectedField, profile: Profile): FieldMatch | null {
   const identifierText = getIdentifierText(field);
   const searchText = getFieldSearchText(field);
+  const combinedText = normalizeText(
+    [
+      field.labelText,
+      field.placeholder,
+      field.name,
+      field.elementId,
+      field.ariaLabel,
+      field.nearbyText,
+      field.wrapperLabelText,
+    ].join(' '),
+  );
+
+  if (field.elementId === 'o8lx10mw0ktk') {
+    return createMatch({
+      key: 'autofillValues.strongFitAnswer',
+      value: profile.autofillValues.strongFitAnswer,
+      reason: 'Matched Odoo strong-fit textarea',
+      category: 'long-answer',
+    });
+  }
+
+  if (field.elementId === 'recruitment5' || field.name === 'Anything else?') {
+    return createMatch({
+      key: 'autofillValues.anythingElseAnswer',
+      value: profile.autofillValues.anythingElseAnswer,
+      reason: 'Matched Odoo anything-else textarea',
+      category: 'long-answer',
+    });
+  }
+
+  if (
+    combinedText.includes('why are you a strong fit for this role') ||
+    combinedText.includes('strong fit for this role') ||
+    combinedText.includes("tell us briefly why you'd be a great match") ||
+    combinedText.includes('great match for the position')
+  ) {
+    return createMatch({
+      key: 'autofillValues.strongFitAnswer',
+      value: profile.autofillValues.strongFitAnswer,
+      reason: 'Matched Odoo strong-fit textarea',
+      category: 'long-answer',
+    });
+  }
+
+  if (
+    combinedText.includes('anything else') ||
+    combinedText.includes("optional information that you'd like to share") ||
+    combinedText.includes('any question you might have about the job') ||
+    combinedText.includes('anything else you would like to share')
+  ) {
+    return createMatch({
+      key: 'autofillValues.anythingElseAnswer',
+      value: profile.autofillValues.anythingElseAnswer,
+      reason: 'Matched Odoo anything-else textarea',
+      category: 'long-answer',
+    });
+  }
 
   const isLinkedInField =
     searchText.includes('linkedin') ||
@@ -580,9 +638,71 @@ function matchExactFieldRule(field: DetectedField, profile: Profile): FieldMatch
     });
   }
 
+  if (field.dataFillWith === 'name' || field.name === 'partner_name') {
+    return createMatch({
+      key: 'autofillValues.fullName',
+      value: profile.autofillValues.fullName,
+      reason: 'Matched exact Odoo name field',
+    });
+  }
+
+  if (field.dataFillWith === 'email' || field.name === 'email_from') {
+    return createMatch({
+      key: 'autofillValues.email',
+      value: profile.autofillValues.email,
+      reason: 'Matched exact Odoo email field',
+    });
+  }
+
+  if (field.dataFillWith === 'phone' || field.name === 'partner_phone') {
+    return createMatch({
+      key: 'autofillValues.phoneNational',
+      value: profile.autofillValues.phoneNational,
+      reason: 'Matched exact Odoo phone field',
+    });
+  }
+
+  if (field.dataFillWith === 'linkedin_profile') {
+    return createMatch({
+      key: 'autofillValues.linkedin',
+      value: resolveLinkValue(profile, 'autofillValues.linkedin'),
+      reason: 'Matched exact Odoo LinkedIn field',
+      category: 'links',
+    });
+  }
+
+  if (searchText.includes('why are you a strong fit for this role')) {
+    return createMatch({
+      key: 'autofillValues.strongFitAnswer',
+      value: profile.autofillValues.strongFitAnswer,
+      reason: 'Matched Odoo strong-fit textarea',
+      category: 'long-answer',
+    });
+  }
+
+  if (searchText.includes('anything else')) {
+    return createMatch({
+      key: 'autofillValues.anythingElseAnswer',
+      value: profile.autofillValues.anythingElseAnswer,
+      reason: 'Matched Odoo anything-else textarea',
+      category: 'long-answer',
+    });
+  }
+
+  if (searchText.includes('your consent') || searchText.includes('consent')) {
+    return createMatch({
+      key: null,
+      value: '',
+      shouldFill: false,
+      needsReview: true,
+      reason: 'Consent checkbox requires manual review',
+    });
+  }
+
   if (
     field.inputType === 'file' ||
-    identifierText.includes('resume_field')
+    identifierText.includes('resume_field') ||
+    field.dataFieldType === 'binary'
   ) {
     return createMatch({
       key: null,
@@ -894,6 +1014,29 @@ function isLongTextField(field: DetectedField, searchText: string): boolean {
   return field.tagName.toLowerCase() === 'textarea' || field.isContentEditable || searchText.includes('summary') || searchText.includes('about yourself') || searchText.includes('cover letter');
 }
 
+function pickBestLongAnswer(searchText: string): { key: string; matchedText: string } | null {
+  const candidates: Array<{ key: string; matchedText: string; score: number }> = [];
+  for (const alias of longAnswerAliases) {
+    for (const entry of alias.aliases) {
+      const normalizedAlias = normalizeText(entry);
+      if (!searchText.includes(normalizedAlias)) {
+        continue;
+      }
+      candidates.push({ key: alias.key, matchedText: normalizedAlias, score: normalizedAlias.length });
+    }
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0] ?? null;
+}
+
+function resolveLongAnswerValue(profile: Profile, key: string): string {
+  const value = resolveProfileValue(profile, key);
+  if (key === 'autofillValues.coverLetterShort' && !value) {
+    return profile.autofillValues.coverLetterLong || profile.autofillValues.coverLetter;
+  }
+  return value;
+}
+
 export function mapFieldToProfile(field: DetectedField, profile: Profile, savedAnswers: Record<string, string>): FieldMatch {
   void savedAnswers;
   const searchText = getFieldSearchText(field);
@@ -925,6 +1068,26 @@ export function mapFieldToProfile(field: DetectedField, profile: Profile, savedA
   }
 
   if (field.inputType === 'checkbox' || field.inputType === 'radio') {
+    if (searchText.includes('consent')) {
+      const canAutoConsent =
+        profile.allowConsentAutofill &&
+        searchText.includes('required') &&
+        (searchText.includes('privacy') || searchText.includes('terms')) &&
+        !searchText.includes('marketing') &&
+        !searchText.includes('newsletter');
+
+      return createMatch({
+        key: null,
+        value: canAutoConsent ? 'Yes' : '',
+        shouldFill: false,
+        needsReview: true,
+        reason: canAutoConsent
+          ? 'Consent checkbox detected. Review before checking.'
+          : 'Consent checkbox requires manual review',
+        category: 'general',
+      });
+    }
+
     const aliasMatch = pickBestAlias(searchText);
     if (!aliasMatch) {
       return createUnknownMatch('Radio/checkbox detected. Please review manually.');
@@ -967,6 +1130,44 @@ export function mapFieldToProfile(field: DetectedField, profile: Profile, savedA
   const skillsMulti = getSkillsMultiSelectValue(field);
   if (skillsMulti) {
     return skillsMulti;
+  }
+
+  if (isLongTextField(field, searchText)) {
+    const longAnswerMatch = pickBestLongAnswer(searchText);
+    if (longAnswerMatch) {
+      const value = resolveLongAnswerValue(profile, longAnswerMatch.key);
+      return createMatch({
+        key: longAnswerMatch.key,
+        value,
+        shouldFill: Boolean(value),
+        needsReview: !value,
+        reason: value
+          ? `Matched long-answer prompt "${longAnswerMatch.matchedText}"`
+          : 'No value configured',
+        category: 'long-answer',
+      });
+    }
+
+    if (
+      searchText.includes('message') &&
+      (searchText.includes('hiring') || searchText.includes('recruiter') || searchText.includes('employer') || searchText.includes('application'))
+    ) {
+      return createMatch({
+        key: 'autofillValues.messageToHiringManager',
+        value: profile.autofillValues.messageToHiringManager,
+        reason: 'Matched generic application message prompt',
+        category: 'long-answer',
+      });
+    }
+
+    if (searchText.includes('additional information') || searchText.includes('additional comments')) {
+      return createMatch({
+        key: 'autofillValues.additionalInformationAnswer',
+        value: profile.autofillValues.additionalInformationAnswer,
+        reason: 'Matched additional information prompt',
+        category: 'long-answer',
+      });
+    }
   }
 
   const aliasMatch = pickBestAlias(primaryText) ?? pickBestAlias(searchText);

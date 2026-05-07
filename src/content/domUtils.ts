@@ -5,26 +5,73 @@ const BLOCK_SELECTOR =
 
 export function isElementVisible(element: Element): boolean {
   const htmlElement = element as HTMLElement;
-  const style = window.getComputedStyle(htmlElement);
-  const rect = htmlElement.getBoundingClientRect();
+  const ownerWindow = htmlElement.ownerDocument.defaultView ?? window;
+  const isSelectLikeHiddenSource =
+    htmlElement.classList.contains('select2-hidden-accessible') ||
+    htmlElement.getAttribute('role') === 'combobox' ||
+    htmlElement.className.includes('select__input');
 
-  return (
-    style.visibility !== 'hidden' &&
-    style.display !== 'none' &&
-    rect.width > 0 &&
-    rect.height > 0 &&
-    !htmlElement.hidden
-  );
+  let current: HTMLElement | null = htmlElement;
+  while (current) {
+    if (current.hidden || current.getAttribute('hidden') !== null) {
+      return false;
+    }
+
+    const style = ownerWindow.getComputedStyle(current);
+    if (
+      style.display === 'none' ||
+      style.visibility === 'hidden' ||
+      style.visibility === 'collapse' ||
+      style.opacity === '0'
+    ) {
+      if (
+        current === htmlElement &&
+        isSelectLikeHiddenSource &&
+        hasVisibleSelect2Container(htmlElement)
+      ) {
+        // Allow hidden source controls when the real combobox UI is visible.
+      } else {
+        return false;
+      }
+    }
+
+    if (current.getAttribute('aria-hidden') === 'true') {
+      if (
+        current === htmlElement &&
+        isSelectLikeHiddenSource &&
+        hasVisibleSelect2Container(htmlElement)
+      ) {
+        // Allow hidden source controls when the real combobox UI is visible.
+      } else {
+        return false;
+      }
+    }
+
+    current = current.parentElement;
+  }
+
+  const rect = htmlElement.getBoundingClientRect();
+  if (rect.width > 0 || rect.height > 0) {
+    return true;
+  }
+
+  if (isSelectLikeHiddenSource && hasVisibleSelect2Container(htmlElement)) {
+    return true;
+  }
+
+  return htmlElement.isContentEditable;
 }
 
-function getTextFromIds(ids: string | null): string {
+function getTextFromIds(element: Element, ids: string | null): string {
   if (!ids) {
     return '';
   }
 
+  const doc = element.ownerDocument;
+
   return ids
     .split(/\s+/)
-    .map((id) => document.getElementById(id)?.textContent ?? '')
+    .map((id) => doc.getElementById(id)?.textContent ?? '')
     .join(' ')
     .trim();
 }
@@ -32,23 +79,35 @@ function getTextFromIds(ids: string | null): string {
 export function getAssociatedLabelText(element: Element): string {
   const htmlElement = element as HTMLElement;
   const elementId = htmlElement.id;
+  const doc = htmlElement.ownerDocument;
 
   if (elementId) {
-    const labelByFor = document.querySelector(`label[for="${CSS.escape(elementId)}"]`);
+    const labelByFor = doc.querySelector(`label[for="${CSS.escape(elementId)}"]`);
     if (labelByFor?.textContent) {
-      return labelByFor.textContent.trim();
+      return labelByFor.textContent.replace(/\s*\*+\s*/g, ' ').trim();
+    }
+
+    const ariaLabelNode = doc.getElementById(`${elementId}-label`);
+    if (ariaLabelNode?.textContent?.trim()) {
+      return ariaLabelNode.textContent.replace(/\s*\*+\s*/g, ' ').trim();
     }
   }
 
   const wrappingLabel = htmlElement.closest('label');
   if (wrappingLabel?.textContent) {
-    return wrappingLabel.textContent.trim();
+    return wrappingLabel.textContent.replace(/\s*\*+\s*/g, ' ').trim();
   }
 
   const ariaLabelledBy = htmlElement.getAttribute('aria-labelledby');
-  const labelledByText = getTextFromIds(ariaLabelledBy);
+  const labelledByText = getTextFromIds(element, ariaLabelledBy);
   if (labelledByText) {
     return labelledByText;
+  }
+
+  const ariaDescribedBy = htmlElement.getAttribute('aria-describedby');
+  const describedByText = getTextFromIds(element, ariaDescribedBy);
+  if (describedByText) {
+    return describedByText;
   }
 
   return '';
@@ -57,16 +116,20 @@ export function getAssociatedLabelText(element: Element): string {
 export function getWrapperFieldContext(element: Element): {
   dataFieldId: string;
   dataFieldType: string;
+  dataName: string;
+  dataFillWith: string;
   wrapperLabelText: string;
   wrapperText: string;
 } {
   const wrapper = (element as HTMLElement).closest(
-    '.fieldSpec, .fieldSpecPadder, .datasetField__row, fieldset, .Section, .form-field',
+    '.fieldSpec, .fieldSpecPadder, .datasetField__row, fieldset, .Section, .form-field, .s_website_form_field',
   );
   if (!wrapper) {
     return {
       dataFieldId: '',
       dataFieldType: '',
+      dataName: '',
+      dataFillWith: '',
       wrapperLabelText: '',
       wrapperText: '',
     };
@@ -74,8 +137,9 @@ export function getWrapperFieldContext(element: Element): {
 
   const wrapperElement = wrapper as HTMLElement;
   const wrapperLabel =
-    wrapperElement.querySelector('label')?.textContent?.trim() ??
-    wrapperElement.querySelector('legend')?.textContent?.trim() ??
+    wrapperElement.querySelector('.s_website_form_label_content')?.textContent?.replace(/\s*\*+\s*/g, ' ').trim() ??
+    wrapperElement.querySelector('label')?.textContent?.replace(/\s*\*+\s*/g, ' ').trim() ??
+    wrapperElement.querySelector('legend')?.textContent?.replace(/\s*\*+\s*/g, ' ').trim() ??
     '';
 
   const noisyNodes = wrapperElement.querySelectorAll(
@@ -95,7 +159,16 @@ export function getWrapperFieldContext(element: Element): {
 
   return {
     dataFieldId: wrapperElement.dataset.fieldId ?? '',
-    dataFieldType: wrapperElement.dataset.fieldType ?? '',
+    dataFieldType:
+      wrapperElement.dataset.fieldType ??
+      wrapperElement.dataset.type ??
+      (element as HTMLElement).getAttribute('data-type') ??
+      '',
+    dataName:
+      wrapperElement.dataset.name ??
+      (element as HTMLElement).getAttribute('data-name') ??
+      '',
+    dataFillWith: (element as HTMLElement).getAttribute('data-fill-with') ?? '',
     wrapperLabelText: wrapperLabel,
     wrapperText,
   };
@@ -127,6 +200,11 @@ export function getNearbyText(element: Element): string {
     return normalizeText(previousLabel.textContent ?? '').slice(0, 240);
   }
 
+  const describedByText = getTextFromIds(element, htmlElement.getAttribute('aria-describedby'));
+  if (describedByText) {
+    return normalizeText(describedByText).slice(0, 240);
+  }
+
   const formGroup = htmlElement.closest(BLOCK_SELECTOR);
   if (formGroup && formGroup !== formOwner) {
     const text = normalizeText(formGroup.textContent ?? '');
@@ -140,8 +218,9 @@ export function getNearbyText(element: Element): string {
 export function buildElementPath(element: Element): string {
   const segments: string[] = [];
   let current: Element | null = element;
+  const body = element.ownerDocument.body;
 
-  while (current && current !== document.body) {
+  while (current && current !== body) {
     const tag = current.tagName.toLowerCase();
     const currentTagName = current.tagName;
     const parent: Element | null = current.parentElement;

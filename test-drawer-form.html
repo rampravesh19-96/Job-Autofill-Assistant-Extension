@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Job Autofill Assistant Drawer Test</title>
+    <style>
+      body { margin: 0; font-family: Arial, sans-serif; min-height: 100vh; }
+      .drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: min(420px, 92vw);
+        height: 100vh;
+        overflow: auto;
+        background: #fff;
+        box-shadow: -24px 0 60px rgba(15, 23, 42, 0.18);
+        padding: 24px;
+      }
+      form { display: grid; gap: 14px; }
+      label { display: block; font-weight: 600; margin-bottom: 6px; }
+      input, textarea { width: 100%; padding: 10px 12px; }
+      textarea { min-height: 110px; }
+    </style>
+  </head>
+  <body>
+    <aside class="drawer side-panel" data-state="open">
+      <h1>Quick Apply Drawer</h1>
+      <form>
+        <div><label for="name">Name</label><input id="name" type="text" /></div>
+        <div><label for="email">Email</label><input id="email" type="email" /></div>
+        <div><label for="phone">Phone</label><input id="phone" type="text" /></div>
+        <div><label for="current_city">Current City</label><input id="current_city" type="text" /></div>
+        <div><label for="address_line_1">Address Line 1</label><input id="address_line_1" type="text" /></div>
+        <div><label for="pin_code">Pin Code</label><input id="pin_code" type="number" /></div>
+        <div><label for="skills">Skills</label><textarea id="skills"></textarea></div>
+        <div><label for="cover_letter">Cover Letter</label><textarea id="cover_letter"></textarea></div>
+      </form>
+    </aside>
+  </body>
+</html>

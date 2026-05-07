@@ -87,7 +87,7 @@ function Popup() {
       setStatus(
         response.fields.length > 0
           ? `Detected ${response.fields.length} field${response.fields.length === 1 ? '' : 's'}.`
-          : 'No supported visible fields were found on this page.',
+          : 'No visible form fields found. If the form is inside a popup, open the popup first. If it is inside a cross-origin iframe, browser security may block access.',
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unable to scan this page.';
